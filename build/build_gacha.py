@@ -60,6 +60,11 @@ assert len(amap) == 354, len(amap)
 # 原版 4 种肿瘤不再作为固定器官，改由「肿瘤科」随机生成（贴图仍取自图集同一格）
 TUMOR_KIND_IDS = ['kubejs:tumor', 'kubejs:parasitic_tumor', 'kubejs:rosy_tumor', 'kubejs:unformed_tumor']
 
+# 原版数据里没汉化的器官名手动修正（cornucopia → 山羊角）
+NAME_OVERRIDES = {
+    'cornucopia:cornucopia': '山羊角',
+}
+
 organs = []
 for v in O:
     if v['id'] in TUMOR_KIND_IDS:
@@ -73,7 +78,7 @@ for v in O:
     r = v['rank'] if v.get('rank') is not None else -1   # 4 件无稀有度的原版肿瘤器官归 N
     pos = amap[v['id']]
     organs.append({
-        'i': v['id'], 'n': v['name'], 'g': v['group'], 'r': r, 't': tier_of(r),
+        'i': v['id'], 'n': NAME_OVERRIDES.get(v['id'], v['name']), 'g': v['group'], 'r': r, 't': tier_of(r),
         'f': '；'.join(v.get('flavor') or []),
         'e': eff,
         's': {k.split(':')[-1]: val for k, val in (v.get('scores') or {}).items()},
@@ -81,6 +86,9 @@ for v in O:
         'b': organ_bonds.get(v['id'], []),
     })
 
+for o in organs:
+    assert 'cornucopia' not in o['n'], o['i']
+    assert not re.search(r'[A-Za-z]', o['n']), ('untranslated name', o['i'], o['n'])
 organs.sort(key=lambda o: (-TIDX[o['t']], GIDX[o['g']], o['n']))
 
 # ------------------------------------------------------------
