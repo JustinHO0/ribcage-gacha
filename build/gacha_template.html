@@ -609,7 +609,7 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
         </div>
         <div class="wtier-strip" id="tumorTiers"></div>
         <div class="tumor-grid" id="tumorGrid"></div>
-        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.2%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负。<b>所有档位</b>都会收录进这里（N / R / SR / SSR / UR 分档统计，同一贴图可反复收录、词条与数值各不相同）；点开任意标本可看词条与分档收集度，也可以回收——回收价是同档器官的 <b>2 倍</b>肋魂，但<b>每种肿瘤至少保留 1 块</b>，只剩最后一块时不可回收。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
+        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.6%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负。<b>所有档位</b>都会收录进这里（N / R / SR / SSR / UR 分档统计，同一贴图可反复收录、词条与数值各不相同）；点开任意标本可看词条与分档收集度，也可以回收——回收价是同档器官的 <b>2 倍</b>肋魂，但<b>每种肿瘤至少保留 1 块</b>，只剩最后一块时不可回收。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
       </div>
       <div class="tier-strip" id="tierStrip"></div>
       <div class="ms-strip" id="msStrip"></div>
@@ -694,7 +694,7 @@ var ECON = D.econ, KEY = 'ribcage_gacha_v1', TOTAL = D.organs.length;
 var TUMOR_KINDS = D.tumorKinds || [], TUMK = {};
 TUMOR_KINDS.forEach(function(x){ TUMK[x.id] = x; });
 var TUM_AFFIX = (D.tumorAffixPool || []).slice();
-var TUM_RATE = ECON.tumorRate == null ? 0.002 : ECON.tumorRate;
+var TUM_RATE = ECON.tumorRate == null ? 0.006 : ECON.tumorRate;
 var TUM_SUM_MAX = ECON.tumorSumMax || [3, 6, 9, 12];
 var TUM_VAL_W = ECON.tumorValueWeights || [[-3, 10], [-2, 10], [-1, 10], [1, 10], [2, 10], [3, 10], [4, 10], [5, 10], [6, 8], [7, 2], [8, 1]];
 var TUM_VAL_TOT = TUM_VAL_W.reduce(function(s2, x){ return s2 + x[1]; }, 0);
@@ -858,7 +858,7 @@ function doPull(kind){
   }
   save.coins -= cost;
   var n = kind === 'ten' ? 10 : 1, slots = [], i;
-  /* 每个卡位独立判定：0.2% 直接切出肿瘤科标本（顶替该卡位的器官），否则照常摇一件器官 */
+  /* 每个卡位独立判定：0.6% 直接切出肿瘤科标本（顶替该卡位的器官），否则照常摇一件器官 */
   for (i = 0; i < n; i++) {
     if (TUMOR_KINDS.length && Math.random() < TUM_RATE) { slots.push({ tm: genTumor() }); }
     else { var rr = rollOne(); slots.push({ t: rr.t, id: rr.id }); }
