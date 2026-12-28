@@ -384,6 +384,8 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
 .d-recycle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 10px;border:2px dashed var(--ink-3);background:var(--paper-2)}
 .d-recycle>span{flex:1 1 200px;min-width:0;font:12px/1.65 var(--zpix);color:var(--ink-2)}
 .d-recycle b{color:var(--blood);font-weight:400}
+.d-recycle.locked{border-style:dotted;opacity:.72}
+.d-recycle .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
 .hud-v .hud-sub{font:12px/1.2 var(--zpix);color:var(--ink-3);margin-left:4px;letter-spacing:0}
 .hud-card.idle .hud-k{flex-wrap:wrap;gap:2px 8px}
 .hud-card.idle .hud-k span{white-space:nowrap}
@@ -607,7 +609,7 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
         </div>
         <div class="wtier-strip" id="tumorTiers"></div>
         <div class="tumor-grid" id="tumorGrid"></div>
-        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.2%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负。<b>所有档位</b>都会收录进这里（N / R / SR / SSR / UR 分档统计，同一贴图可反复收录、词条与数值各不相同）；点开任意标本可看词条与分档收集度，也可以回收——回收价是同档器官的 <b>2 倍</b>肋魂。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
+        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.2%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负。<b>所有档位</b>都会收录进这里（N / R / SR / SSR / UR 分档统计，同一贴图可反复收录、词条与数值各不相同）；点开任意标本可看词条与分档收集度，也可以回收——回收价是同档器官的 <b>2 倍</b>肋魂，但<b>每种肿瘤至少保留 1 块</b>，只剩最后一块时不可回收。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
       </div>
       <div class="tier-strip" id="tierStrip"></div>
       <div class="ms-strip" id="msStrip"></div>
@@ -1199,6 +1201,12 @@ function wardTierCounts(){
   (save.ward || []).forEach(function(r){ c[r.t] = (c[r.t] || 0) + 1; });
   return c;
 }
+/* 同一种肿瘤（贴图）在肿瘤科图鉴里保留了几块：每种至少留 1 块，不能回收最后一块 */
+function wardKindCount(kindId){
+  var n = 0;
+  (save.ward || []).forEach(function(r){ if (r.k === kindId) n++; });
+  return n;
+}
 function openTumorDetail(uid){
   var rec = findWard(uid); if (!rec) return;
   var kind = TUMK[rec.k] || { n: rec.k || '肿瘤', f: '', x: 17, y: 16 };
@@ -1229,8 +1237,12 @@ function openTumorDetail(uid){
     return '<div class="tw-tier' + (tt.id === tid ? ' cur' : '') + '" style="--c:' + tt.color + '"><b>' + tt.id + '</b><span>' + tt.name + '</span><em>×' + (cnt[tt.id] || 0) + '</em></div>';
   }).join('') + '</div>' +
   '<p class="muted" style="margin-top:8px">这一块是 <b>' + tid + ' ' + t.name + '</b> 档，该档已收录 <b>' + (cnt[tid] || 0) + '</b> 块 · 肿瘤科共收录 <b>' + (save.ward || []).length + '</b> 块。全部档位都收进肿瘤科图鉴，分档只是稀有度标记。</p></div>';
-  h += '<div class="d-recycle"><span>回收这块标本，转化为 <b>+' + rv + ' 肋魂</b><br><span class="muted">同档器官回收价的 2 倍；回收后从肿瘤科图鉴移除</span></span>' +
-    '<button class="btn small danger" data-act="trecycle" data-uid="' + rec.uid + '">回收 +' + rv + ' 肋魂</button></div>';
+  var kindCnt = wardKindCount(rec.k), lastOne = kindCnt <= 1, kname = kind.n || '肿瘤';
+  h += '<div class="d-recycle' + (lastOne ? ' locked' : '') + '"><span>回收这块标本，转化为 <b>+' + rv + ' 肋魂</b><br><span class="muted">同档器官回收价的 2 倍；回收后从肿瘤科图鉴移除。每种肿瘤至少保留 1 块' +
+    (lastOne ? '——这是最后一块「' + esc(kname) + '」（共 ' + kindCnt + ' 块），不能回收' : '（当前「' + esc(kname) + '」共 ' + kindCnt + ' 块，回收后还剩 ' + (kindCnt - 1) + ' 块）') + '</span></span>' +
+    (lastOne
+      ? '<button class="btn small danger" disabled aria-disabled="true">仅剩 1 块 · 不可回收</button>'
+      : '<button class="btn small danger" data-act="trecycle" data-uid="' + rec.uid + '">回收 +' + rv + ' 肋魂</button>') + '</div>';
   h += '<div class="d-foot"><span class="swatches">' + SWATCHES.map(function(c2){ return '<i style="background:' + c2 + '"></i>'; }).join('') + '</span>' +
     '<span class="d-by">TUMOR WARD · SPECIMEN</span></div>';
   $('#detailBody').innerHTML = h;
@@ -1242,6 +1254,10 @@ function recycleTumor(uid){
   for (var i = 0; i < w.length; i++) if (w[i].uid === uid) { idx = i; break; }
   if (idx < 0) return;
   var rec = w[idx], rv = TUM_RE[rec.t] || 0;
+  if (wardKindCount(rec.k) <= 1) {
+    toast('每种肿瘤至少保留 1 块——这是最后一块「' + ((TUMK[rec.k] || {}).n || '肿瘤') + '」，不能回收。');
+    return;
+  }
   w.splice(idx, 1);
   save.coins += rv;
   save.tumorRecycled = (save.tumorRecycled || 0) + 1;
@@ -1342,7 +1358,7 @@ function renderTumors(){
     : '<div class="tumor-empty">还没有收录标本。每次抽卡每个卡位有 <b>' + (TUM_RATE * 100) + '%</b> 概率直接切出肿瘤科标本（顶替该格器官），<b>任意档位</b>（N / R / SR / SSR / UR）都会收进这里并分档统计。</div>';
   grid.innerHTML = html;
   var note = $('#tumorNote');
-  if (note) note.innerHTML = '已收录 <b>' + ward.length + '</b> 块 · 累计切出 <b>' + (save.tumorCount || 0) + '</b> 块 · 点开标本可看分档收集度 / 回收';
+  if (note) note.innerHTML = '已收录 <b>' + ward.length + '</b> 块 · 累计切出 <b>' + (save.tumorCount || 0) + '</b> 块 · 每种肿瘤至少保留 1 块 · 点开标本可看分档收集度 / 回收';
 }
 
 function renderCodex(){
@@ -1451,7 +1467,7 @@ function renderStore(){
       '<li>每块标本 3 条词条，从 ' + TUM_AFFIX.length + ' 种器官属性（呼吸效率、神经效率、血液过滤效率……）里随机抽取，每条数值 −3 ~ +8 完全随机、可正可负；<b>有效词条数值合计</b>决定品质：≤3 N，4–6 R，7–9 SR，10–12 SSR，≥13 UR。</li>' +
       '<li>未成型肿瘤最多 2 条有效词条，第三词条恒为「未知」（无效词条，不计入合计）；玫瑰肿瘤第三词条恒为「玫瑰化」；肿瘤与寄生肿瘤恒带 3 条词条。</li>' +
       '<li>肿瘤科图鉴收录<b>全部档位</b>（N / R / SR / SSR / UR），按档位显示收集度；点开任意标本可看词条、分档收集度，也可以回收。</li>' +
-      '<li>肿瘤标本回收价为同档器官的 <b>2 倍</b>：' + D.tiers.map(function(t){ return t.id + ' ' + (TUM_RE[t.id] || 0); }).join(' · ') + ' 肋魂；回收后该标本从肿瘤科图鉴移除。</li>' +
+      '<li>肿瘤标本回收价为同档器官的 <b>2 倍</b>：' + D.tiers.map(function(t){ return t.id + ' ' + (TUM_RE[t.id] || 0); }).join(' · ') + ' 肋魂；回收后该标本从肿瘤科图鉴移除。<b>每种肿瘤（肿瘤 / 寄生肿瘤 / 玫瑰肿瘤 / 未成型肿瘤）至少保留 1 块</b>，只剩最后一块时不可回收。</li>' +
     '</ul></div>';
 
   var tlog = save.tumorLog || [];
