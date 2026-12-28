@@ -385,6 +385,8 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
 .d-recycle>span{flex:1 1 200px;min-width:0;font:12px/1.65 var(--zpix);color:var(--ink-2)}
 .d-recycle b{color:var(--blood);font-weight:400}
 .hud-v .hud-sub{font:12px/1.2 var(--zpix);color:var(--ink-3);margin-left:4px;letter-spacing:0}
+.hud-card.idle .hud-k{flex-wrap:wrap;gap:2px 8px}
+.hud-card.idle .hud-k span{white-space:nowrap}
 .hud-card.idle .bar i{background:repeating-linear-gradient(90deg, var(--blood) 0 6px, transparent 6px 9px)}
 .hud-card.idle .btn{width:100%;margin-top:9px}
 .hud-card.idle .btn:disabled{opacity:.55;cursor:default}
@@ -567,7 +569,7 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
           <div class="pity-note" id="pityNote"></div>
         </div>
         <div class="hud-card idle">
-          <div class="hud-k"><span>✦ 挂机解析</span><span id="idleRate">+10 肋魂/分</span></div>
+          <div class="hud-k"><span>✦ 大世界计算机解析中</span><span id="idleRate">+10 肋魂/分</span></div>
           <div class="hud-v"><span id="idleBank">0</span><span class="hud-sub" id="idleSub"></span></div>
           <div class="bar"><i id="idleBar" style="width:0%"></i></div>
           <button class="btn small" data-act="idleClaim" id="idleBtn">领取挂机收益</button>
@@ -1052,7 +1054,7 @@ function closeRoll(){
   renderAll();
 }
 
-/* =================== 挂机解析：离线也在攒肋魂 =================== */
+/* =================== 大世界计算机解析中：挂机/离线也在攒肋魂 =================== */
 function idleSettle(){
   var now = Date.now();
   if (!save.idleAt || typeof save.idleAt !== 'number') { save.idleAt = now; return; }
@@ -1069,7 +1071,7 @@ function idleSettle(){
 }
 function claimIdle(){
   idleSettle();
-  if ((save.idleBank || 0) < 1) { toast('挂机解析还在累积中——每 ' + Math.round(IDLE_STEP / 1000) + ' 秒 +1 肋魂。'); return; }
+  if ((save.idleBank || 0) < 1) { toast('大世界计算机解析中——还在累积，每 ' + Math.round(IDLE_STEP / 1000) + ' 秒 +1 肋魂。'); return; }
   var got = save.idleBank;
   save.idleBank = 0; save.idleAt = Date.now();
   save.coins += got; save.idleTotal = (save.idleTotal || 0) + got;
@@ -1437,7 +1439,7 @@ function renderStore(){
       '<li>新手十连：首次十连必出 1 件 SSR（史诗）及以上。</li>' +
       '<li>UR 保底：连续 ' + ECON.pityUR + ' 抽内必出 1 件 UR（神话），抽到即清零、可跨十连累计。</li>' +
       '<li>单抽 ' + ECON.cost.single + ' 肋魂、十连 ' + ECON.cost.ten + ' 肋魂；每日可领 ' + ECON.daily + ' 肋魂补给；重复器官可回收。</li>' +
-      '<li>挂机解析：每 ' + Math.round(IDLE_STEP / 1000) + ' 秒自动 +1 肋魂（' + IDLE_PER_MIN + ' 肋魂/分），离线也在攒，最多囤 ' + IDLE_CAP + ' 肋魂（' + IDLE_CAP_H + ' 小时）；回抽卡台点「领取挂机收益」入账。</li>' +
+      '<li>大世界计算机解析中：每 ' + Math.round(IDLE_STEP / 1000) + ' 秒自动 +1 肋魂（' + IDLE_PER_MIN + ' 肋魂/分），离线也在攒，最多囤 ' + IDLE_CAP + ' 肋魂（' + IDLE_CAP_H + ' 小时）；回抽卡台点「领取挂机收益」入账。</li>' +
       '<li>累计每 ' + ECON.pickEvery + ' 抽获得 1 次「主刀特供」自选，直接点名一件未收集的器官。</li>' +
       '<li>同品质内各器官等概率；全部 ' + TOTAL + ' 件器官、属性与词条取自《RibCage Organ Book》。</li>' +
     '</ul>' +
