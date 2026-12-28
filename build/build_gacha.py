@@ -87,7 +87,7 @@ organs.sort(key=lambda o: (-TIDX[o['t']], GIDX[o['g']], o['n']))
 # 肿瘤科：沿用原版 4 种肿瘤贴图（肿瘤 / 寄生肿瘤 / 玫瑰肿瘤 / 未成型肿瘤）
 # 每块标本带 3 条随机词条（未成型只有 2 条有效 + 未知），每条数值 -3 ~ +8 可正可负；
 # 三条数值合计决定品质（≤3 N / 4–6 R / 7–9 SR / 10–12 SSR / ≥13 UR）；
-# 抽卡时每个卡位 0.2% 顶替成肿瘤标本；合计达到 SR（≥7）才收录进肿瘤科图鉴。
+# 抽卡时每个卡位 0.2% 顶替成肿瘤标本；全部档位都收录进肿瘤科图鉴（按档位统计），回收价 = 同档器官 2 倍。
 # ------------------------------------------------------------
 # 词条池：从器官属性里挑出适合当「效率类词条」的 26 项
 TUMOR_AFFIX_POOL = [
@@ -100,7 +100,7 @@ TUMOR_AFFIX_POOL = [
 # 单条词条数值的权重表：(数值, 权重)。-3 ~ +8，不含 0；6 以上越往上越少见
 AFFIX_VALUE_WEIGHTS = [(-3, 10), (-2, 10), (-1, 10), (1, 10), (2, 10), (3, 10), (4, 10), (5, 10), (6, 8), (7, 2), (8, 1)]
 TUMOR_SUM_MAX = [3, 6, 9, 12]   # 合计上界 → N / R / SR / SSR，其余 UR
-WARD_MIN_TIER = 2               # SR 及以上才收录进肿瘤科图鉴
+WARD_MIN_TIER = 0               # 全部档位（N/R/SR/SSR/UR）都收录进肿瘤科图鉴，按档位统计收集度
 # rand: 从词条池随机抽几条；third: 第三条固定词条（'' 无 / 'rosy' 玫瑰化 / '__unknown' 未知无效）
 TUMOR_KINDS = [
     {'id': 'tumor',          'n': '肿瘤',       'f': '被恶意包裹的肉团',   'w': 0.35, 'rand': 3, 'third': ''},
@@ -154,6 +154,9 @@ econ = {
     'tumorValueWeights': [list(x) for x in AFFIX_VALUE_WEIGHTS],
     'tumorTierDist': tumor_tier_dist,   # 各品质占肿瘤比（%）
     'wardMinTier': WARD_MIN_TIER,
+    'tumorRecycle': {t['id']: t['recycle'] * 2 for t in TIERS},   # 肿瘤回收价 = 同档器官 2 倍
+    'idlePerMin': 10,            # 挂机：每分钟 10 肋魂（每 6 秒 +1）
+    'idleCapHours': 8,           # 挂机最多囤 8 小时
 }
 
 for k in TUMOR_AFFIX_POOL:

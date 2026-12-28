@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>检索胸腔数据 · RibCage Gacha</title>
-<meta name="description" content="检索胸腔数据：基于 RibCage Organ Book 的器官抽卡收集。五档稀有度，350 件器官 + 肿瘤科：沿用原版 4 种肿瘤贴图，词条数值随机、合计定品质，SR 以上可无限收录的肿瘤标本。抽卡、图鉴、回收。">
+<meta name="description" content="检索胸腔数据：基于 RibCage Organ Book 的器官抽卡收集。五档稀有度，350 件器官 + 肿瘤科：沿用原版 4 种肿瘤贴图，词条数值随机、合计定品质，全部档位分档收录、可回收转化更多肋魂；挂机自动累积肋魂。抽卡、图鉴、回收。">
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
 <style>
 /* ============================================================
@@ -373,6 +373,21 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
 .tumor-note b{color:var(--ink-2);font-weight:400}
 .tumor-empty{grid-column:1 / -1;padding:14px 12px;border:2px dashed var(--ink-4);font:12px/1.8 var(--zpix);color:var(--ink-3);letter-spacing:.02em}
 .tumor-empty b{color:var(--blood);font-weight:400}
+.wtier-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.wtier-strip .tchip{height:28px;padding:0 8px;font-size:11.5px}
+.tw-tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+.tw-tier{border:2px solid var(--ink-3);background:var(--paper-2);padding:6px 3px 5px;text-align:center}
+.tw-tier b{display:block;font:700 10px/1 var(--pix);color:var(--c);letter-spacing:.04em}
+.tw-tier span{display:block;font:11px/1.5 var(--zpix);color:var(--ink-2);margin-top:3px;white-space:nowrap}
+.tw-tier em{display:block;font:700 13px/1.3 var(--pix);font-style:normal;color:var(--ink);margin-top:2px}
+.tw-tier.cur{border-color:var(--blood);background:#f6e5d6;box-shadow:2px 2px 0 var(--blood)}
+.d-recycle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 10px;border:2px dashed var(--ink-3);background:var(--paper-2)}
+.d-recycle>span{flex:1 1 200px;min-width:0;font:12px/1.65 var(--zpix);color:var(--ink-2)}
+.d-recycle b{color:var(--blood);font-weight:400}
+.hud-v .hud-sub{font:12px/1.2 var(--zpix);color:var(--ink-3);margin-left:4px;letter-spacing:0}
+.hud-card.idle .bar i{background:repeating-linear-gradient(90deg, var(--blood) 0 6px, transparent 6px 9px)}
+.hud-card.idle .btn{width:100%;margin-top:9px}
+.hud-card.idle .btn:disabled{opacity:.55;cursor:default}
 
 /* ============================================================
    回收站
@@ -410,7 +425,7 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
 /* ============================================================
    弹窗
    ============================================================ */
-.modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(34,25,22,.86)}
+.modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(34,25,22,.86)}
 .modal.on{display:flex}
 .modal-box{position:relative;width:min(580px,94vw);max-height:88svh;overflow:auto;border:2px solid var(--ink);background:var(--paper);padding:20px 20px 18px;box-shadow:8px 8px 0 rgba(24,17,15,.55)}
 .modal-box.wide{width:min(920px,94vw)}
@@ -551,6 +566,12 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
           <div class="bar"><i id="pityBar" style="width:0%"></i></div>
           <div class="pity-note" id="pityNote"></div>
         </div>
+        <div class="hud-card idle">
+          <div class="hud-k"><span>✦ 挂机解析</span><span id="idleRate">+10 肋魂/分</span></div>
+          <div class="hud-v"><span id="idleBank">0</span><span class="hud-sub" id="idleSub"></span></div>
+          <div class="bar"><i id="idleBar" style="width:0%"></i></div>
+          <button class="btn small" data-act="idleClaim" id="idleBtn">领取挂机收益</button>
+        </div>
       </div>
 
       <div class="mini-stats" id="drawStats"></div>
@@ -582,8 +603,9 @@ button.gcard:active:not(.locked){transform:translate(0,0)}
           <span class="kicker">TUMOR WARD</span>
           <span class="th-note" id="tumorNote"></span>
         </div>
+        <div class="wtier-strip" id="tumorTiers"></div>
         <div class="tumor-grid" id="tumorGrid"></div>
-        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.2%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负，合计达到 <b>SR 及以上（≥7）</b>才会收录进这里，同一贴图可反复收录、词条与数值各不相同。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
+        <p class="tumor-note"><b>合计</b>决定品质：三条有效词条数值相加，<b>≤3 普通（N）</b>、4–6 稀有（R）、7–9 精英（SR）、10–12 史诗（SSR）、<b>≥13 神话（UR）</b>。每次抽卡每个卡位有 <b>0.2%</b> 概率直接切出肿瘤科标本并顶替该格器官；每条词条数值 −3 ~ +8 完全随机、可正可负。<b>所有档位</b>都会收录进这里（N / R / SR / SSR / UR 分档统计，同一贴图可反复收录、词条与数值各不相同）；点开任意标本可看词条与分档收集度，也可以回收——回收价是同档器官的 <b>2 倍</b>肋魂。未成型肿瘤第三词条恒为「未知」（无效词条），玫瑰肿瘤第三词条恒为「玫瑰化」。</p></p>
       </div>
       <div class="tier-strip" id="tierStrip"></div>
       <div class="ms-strip" id="msStrip"></div>
@@ -672,7 +694,12 @@ var TUM_RATE = ECON.tumorRate == null ? 0.002 : ECON.tumorRate;
 var TUM_SUM_MAX = ECON.tumorSumMax || [3, 6, 9, 12];
 var TUM_VAL_W = ECON.tumorValueWeights || [[-3, 10], [-2, 10], [-1, 10], [1, 10], [2, 10], [3, 10], [4, 10], [5, 10], [6, 8], [7, 2], [8, 1]];
 var TUM_VAL_TOT = TUM_VAL_W.reduce(function(s2, x){ return s2 + x[1]; }, 0);
-var WARD_MIN = ECON.wardMinTier == null ? 2 : ECON.wardMinTier;
+var WARD_MIN = (ECON.wardMinTier == null ? 0 : ECON.wardMinTier);   // 全部档位都进肿瘤科图鉴
+var TUM_RE = ECON.tumorRecycle || { N: 6, R: 16, SR: 60, SSR: 300, UR: 1600 };   // 肿瘤回收价 = 同档器官 2 倍
+var IDLE_PER_MIN = ECON.idlePerMin || 10;                 // 挂机每分钟肋魂
+var IDLE_CAP_H = ECON.idleCapHours || 8;                  // 最多囤几小时
+var IDLE_CAP = Math.round(IDLE_PER_MIN * 60 * IDLE_CAP_H); // 挂机囤积上限
+var IDLE_STEP = Math.round(60000 / IDLE_PER_MIN);           // 每 +1 肋魂所需毫秒（10/分 → 6 秒）
 
 /* =================== 小工具 =================== */
 function $(s, r){ return (r || document).querySelector(s); }
@@ -700,7 +727,8 @@ function stars(n){ var s = ''; for (var i = 0; i < n; i++) s += '★'; return s;
 function freshSave(){
   return { coins: ECON.startCoins, pulls: 0, tens: 0, owned: {}, pityUR: 0, newbie: false,
     recycled: 0, recycleCount: 0, ms: {}, lastDaily: '', history: [], pickUsed: 0, urGot: 0, ssrGot: 0,
-    ward: [], tumorCount: 0, tumorLog: [] };
+    ward: [], tumorCount: 0, tumorLog: [], tumorSeq: 0, tumorRecycled: 0, tumorRecycleCoins: 0,
+    idleAt: Date.now(), idleBank: 0, idleTotal: 0 };
 }
 var save = freshSave();
 try {
@@ -713,7 +741,19 @@ if (!Array.isArray(save.ward)) save.ward = [];
 if (save.tumors) { delete save.tumors; save.tumorCount = 0; save.tumorLog = []; }
 if (!Array.isArray(save.tumorLog) || !save.tumorLog.every(function(x){ return x && x.k && typeof x.s === 'number'; })) save.tumorLog = [];
 if (!save.tumorCount) save.tumorCount = 0;
-function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+  // 肿瘤科 r11：全档收录 + uid + 回收统计 + 挂机字段
+  if (typeof save.tumorSeq !== 'number') save.tumorSeq = 0;
+  save.ward.forEach(function(r){ if (typeof r.uid !== 'number') r.uid = ++save.tumorSeq; else if (r.uid > save.tumorSeq) save.tumorSeq = r.uid; });
+  if (typeof save.tumorRecycled !== 'number') save.tumorRecycled = 0;
+  if (typeof save.tumorRecycleCoins !== 'number') save.tumorRecycleCoins = 0;
+  if (!save.idleAt || typeof save.idleAt !== 'number' || save.idleAt > Date.now() + 60000) save.idleAt = Date.now();
+  if (typeof save.idleBank !== 'number' || save.idleBank < 0) save.idleBank = 0;
+  if (typeof save.idleTotal !== 'number') save.idleTotal = 0;
+var storageSnap = null;
+try { storageSnap = localStorage.getItem(KEY); } catch (e) {}
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); storageSnap = localStorage.getItem(KEY); } catch (e) {} }
+/* 后台静默落盘（挂机/关闭页面）：只有本页仍是最后写入者才写，避免多标签页或外部修改被旧内存覆盖 */
+function persistQuiet(){ try { if (localStorage.getItem(KEY) === storageSnap) persist(); } catch (e) { persist(); } }
 
 function uniqueCount(){ return Object.keys(save.owned).length; }
 function pickAvail(){ return Math.max(0, Math.floor(save.pulls / ECON.pickEvery) - (save.pickUsed || 0)); }
@@ -793,11 +833,12 @@ function genTumor(){
   var sum = 0;
   a.forEach(function(x){ if (!x.bad) sum += x.v; });
   var t = tumorTierBySum(sum);
-  var rec = { k: kind.id, n: kind.n, t: t, s: sum, a: a, kept: false };
   save.tumorCount = (save.tumorCount || 0) + 1;
+  var rec = { k: kind.id, n: kind.n, t: t, s: sum, a: a, kept: true };
   if (TIDX[t] >= WARD_MIN) {
-    save.ward.push({ k: kind.id, t: t, s: sum, a: a });
-    rec.kept = true; rec.wi = save.ward.length - 1;
+    var uid = ++save.tumorSeq;
+    save.ward.push({ uid: uid, k: kind.id, t: t, s: sum, a: a });
+    rec.uid = uid;
   }
   save.tumorLog.push({ k: kind.id, t: t, s: sum, c: rec.kept ? 1 : 0 });
   if (save.tumorLog.length > 40) save.tumorLog = save.tumorLog.slice(-40);
@@ -922,15 +963,18 @@ function openRollOverlay(results, opt){
   var html = cards.map(function(c, i){
     var t = (c.o || c.tm).t;
     var card = c.tm
-      ? tumorCardHTML(c.tm, { ico: one ? (duo ? 104 : 128) : 80, big: big, hi: TIDX[t] >= 3, badge: c.tm.kept ? 'NEW' : 'skip' })
-      : cardHTML(ORG[c.o.id], { ico: one ? (duo ? 104 : 128) : 80, big: big, hi: TIDX[t] >= 3, badge: c.o.isNew ? 'NEW' : 'dup', count: c.o.count });
+      ? tumorCardHTML(c.tm, { tag: 'button', ico: one ? (duo ? 104 : 128) : 80, big: big, hi: TIDX[t] >= 3, badge: 'NEW',
+          attrs: ' data-act="tdetail" data-uid="' + c.tm.uid + '" title="' + esc('点击查看标本 · ' + ((TUMK[c.tm.k] || {}).n || '肿瘤') + ' · ' + c.tm.t + ' · 合计 ' + fmtStat(c.tm.s)) + '"' })
+      : cardHTML(ORG[c.o.id], { tag: 'button', ico: one ? (duo ? 104 : 128) : 80, big: big, hi: TIDX[t] >= 3, badge: c.o.isNew ? 'NEW' : 'dup', count: c.o.count,
+          attrs: ' data-act="detail" data-id="' + esc(c.o.id) + '" title="' + esc('点击查看详情 · ' + ORG[c.o.id].n) + '"' });
     return '<div class="rc" style="--d:' + (140 + i * 78) + 'ms">' + card + '</div>';
   }).join('');
   $('#rollCards').className = 'roll-cards' + (duo ? ' duo' : (one ? ' one' : '')) + (!one && totalCards > 10 ? ' dense' : '');
   $('#rollCards').innerHTML = html;
   $('#rollKicker').textContent = opt.kind === 'pick' ? '主刀特供' : (one ? '单抽结果' : '十连结果');
-  $('#rollSub').textContent = opt.kind === 'pick' ? '主刀亲手挑了一件，摆到你面前。'
+  var rollSubBase = opt.kind === 'pick' ? '主刀亲手挑了一件，摆到你面前。'
     : (m ? (one ? '这一刀切出来的不是器官，是肿瘤科标本——快看看词条！' : '这一把有 ' + m + ' 个卡位切成了肿瘤科标本——快看看词条！') : ROLL_LINES[rnd(ROLL_LINES.length)]);
+  $('#rollSub').textContent = rollSubBase + ' · 点击卡片查看详情';
   $('#rollSummary').innerHTML = '';
   $('#rollBtn').textContent = '收下';
   var ov = $('#rollOverlay');
@@ -951,14 +995,11 @@ function openRollOverlay(results, opt){
     if (cnt[t]) sum.push('<span class="hl-' + t.toLowerCase() + '">' + t + ' ×' + cnt[t] + '</span>');
   });
   if (m) {
-    var tCnt = {}, kept = 0;
-    tumors.forEach(function(r){ tCnt[r.t] = (tCnt[r.t] || 0) + 1; if (r.kept) kept++; });
-    var hiTm = tumors[0];
-    tumors.forEach(function(r){ if (TIDX[r.t] >= TIDX[hiTm.t]) hiTm = r; });
+    var hiTm = tumors[0], tumVal = 0;
+    tumors.forEach(function(r){ if (TIDX[r.t] >= TIDX[hiTm.t]) hiTm = r; tumVal += (TUM_RE[r.t] || 0); });
     sum.push('<span class="hl-tum">肿瘤科标本 ×' + m + '</span>');
     sum.push('<span class="hl-' + hiTm.t.toLowerCase() + '">最高 ' + hiTm.t + ' · 合计' + fmtStat(hiTm.s) + '</span>');
-    if (kept) sum.push('<span class="hl-tumnew">已收录 +' + kept + '</span>');
-    if (m > kept) sum.push('未达 SR 未收录 ×' + (m - kept));
+    sum.push('<span class="hl-tumnew">已收录 +' + m + ' · 可回收 ' + tumVal + ' 肋魂</span>');
   }
   var summaryHtml = sum.join(' · ');
 
@@ -1011,6 +1052,43 @@ function closeRoll(){
   renderAll();
 }
 
+/* =================== 挂机解析：离线也在攒肋魂 =================== */
+function idleSettle(){
+  var now = Date.now();
+  if (!save.idleAt || typeof save.idleAt !== 'number') { save.idleAt = now; return; }
+  if (save.idleBank >= IDLE_CAP) { save.idleAt = now; return; }
+  var el = now - save.idleAt;
+  if (el < 0) { save.idleAt = now; return; }
+  if (el < IDLE_STEP) return;
+  var steps = Math.min(Math.floor(el / IDLE_STEP), IDLE_CAP - save.idleBank);
+  if (steps > 0) {
+    save.idleBank += steps;
+    save.idleAt = (save.idleBank >= IDLE_CAP) ? now : (save.idleAt + steps * IDLE_STEP);
+    if (app.tab === 'draw') renderIdle();
+  }
+}
+function claimIdle(){
+  idleSettle();
+  if ((save.idleBank || 0) < 1) { toast('挂机解析还在累积中——每 ' + Math.round(IDLE_STEP / 1000) + ' 秒 +1 肋魂。'); return; }
+  var got = save.idleBank;
+  save.idleBank = 0; save.idleAt = Date.now();
+  save.coins += got; save.idleTotal = (save.idleTotal || 0) + got;
+  persist(); renderAll();
+  toast('领取挂机收益：肋魂 +' + got, 'gold');
+}
+function renderIdle(){
+  var el = $('#idleBank'); if (!el) return;
+  var bank = Math.max(0, save.idleBank || 0);
+  el.textContent = bank;
+  var sub = $('#idleSub'); if (sub) sub.textContent = '/ ' + IDLE_CAP;
+  var rate = $('#idleRate'); if (rate) rate.textContent = '+' + IDLE_PER_MIN + ' 肋魂/分 · 最多囤 ' + IDLE_CAP_H + ' 时';
+  var bar = $('#idleBar'); if (bar) bar.style.width = Math.min(100, Math.round(bank / IDLE_CAP * 100)) + '%';
+  var btn = $('#idleBtn');
+  if (btn) {
+    btn.disabled = bank < 1;
+    btn.textContent = bank >= 1 ? ('领取挂机收益 +' + bank) : ('挂机累积中 · ' + Math.round(IDLE_STEP / 1000) + ' 秒 +1');
+  }
+}
 /* =================== 经济动作 =================== */
 function claimDaily(){
   var today = todayStr();
@@ -1108,11 +1186,22 @@ function closeDetail(){
   $('#detailModal').classList.remove('on');
   if (!app.roll && !$('#pickModal').classList.contains('on')) document.body.classList.remove('locked');
 }
-/* 肿瘤科标本详情（同款标本票据） */
-function openTumorDetail(wi){
-  var rec = (save.ward || [])[wi]; if (!rec) return;
+/* 肿瘤科标本详情（同款标本票据）：词条 + 分档收集度 + 回收 */
+function findWard(uid){
+  var w = save.ward || [];
+  for (var i = 0; i < w.length; i++) if (w[i].uid === uid) return w[i];
+  return null;
+}
+function wardTierCounts(){
+  var c = {};
+  (save.ward || []).forEach(function(r){ c[r.t] = (c[r.t] || 0) + 1; });
+  return c;
+}
+function openTumorDetail(uid){
+  var rec = findWard(uid); if (!rec) return;
   var kind = TUMK[rec.k] || { n: rec.k || '肿瘤', f: '', x: 17, y: 16 };
   var tid = rec.t, t = TIER[tid];
+  var cnt = wardTierCounts(), rv = TUM_RE[tid] || 0;
   var h = '<div class="d-head">' +
     '<div class="d-art">' + kico(kind, 96) + '</div>' +
     '<div class="d-info">' +
@@ -1121,7 +1210,7 @@ function openTumorDetail(wi){
       '<div class="d-tags">' +
         '<span class="tag">肿瘤科</span>' +
         '<span class="tag">合计 ' + fmtStat(rec.s) + '</span>' +
-        '<span class="tag">词条 ' + rec.a.length + ' 条</span>' +
+        '<span class="tag">' + tid + ' 档</span>' +
         '<span class="tag own">已收录</span>' +
       '</div>' +
     '</div></div>' +
@@ -1132,13 +1221,33 @@ function openTumorDetail(wi){
     var nm = (D.scoreNames && D.scoreNames[x.k]) || x.k;
     return '<div><span>' + esc(nm) + '</span><b' + (x.v < 0 ? ' class="neg"' : '') + '>' + fmtStat(x.v) + '</b></div>';
   }).join('') + '</div>' +
-  '<p class="muted" style="margin-top:8px">品质按有效词条数值合计判定：≤3 普通（N），4–6 稀有（R），7–9 精英（SR），10–12 史诗（SSR），≥13 神话（UR）。本次合计 <b>' + fmtStat(rec.s) + '</b> → ' + tid + ' ' + t.name + '。' +
+  '<p class="muted" style="margin-top:8px">品质按有效词条数值合计判定：≤3 普通（N）· 4–6 稀有（R）· 7–9 精英（SR）· 10–12 史诗（SSR）· ≥13 神话（UR）。本次合计 <b>' + fmtStat(rec.s) + '</b> → ' + tid + ' ' + t.name + '。' +
     (rec.k === 'unformed_tumor' ? '未成型肿瘤只有 2 条有效词条，第三词条恒为「未知」无效。' : (rec.k === 'rosy_tumor' ? '玫瑰肿瘤第三词条恒为「玫瑰化」。' : '')) + '</p></div>';
+  h += '<div class="d-sec" style="--c:' + t.color + '"><h4>分档收集度</h4><div class="tw-tiers">' + D.tiers.map(function(tt){
+    return '<div class="tw-tier' + (tt.id === tid ? ' cur' : '') + '" style="--c:' + tt.color + '"><b>' + tt.id + '</b><span>' + tt.name + '</span><em>×' + (cnt[tt.id] || 0) + '</em></div>';
+  }).join('') + '</div>' +
+  '<p class="muted" style="margin-top:8px">这一块是 <b>' + tid + ' ' + t.name + '</b> 档，该档已收录 <b>' + (cnt[tid] || 0) + '</b> 块 · 肿瘤科共收录 <b>' + (save.ward || []).length + '</b> 块。全部档位都收进肿瘤科图鉴，分档只是稀有度标记。</p></div>';
+  h += '<div class="d-recycle"><span>回收这块标本，转化为 <b>+' + rv + ' 肋魂</b><br><span class="muted">同档器官回收价的 2 倍；回收后从肿瘤科图鉴移除</span></span>' +
+    '<button class="btn small danger" data-act="trecycle" data-uid="' + rec.uid + '">回收 +' + rv + ' 肋魂</button></div>';
   h += '<div class="d-foot"><span class="swatches">' + SWATCHES.map(function(c2){ return '<i style="background:' + c2 + '"></i>'; }).join('') + '</span>' +
     '<span class="d-by">TUMOR WARD · SPECIMEN</span></div>';
   $('#detailBody').innerHTML = h;
   $('#detailModal').classList.add('on');
   document.body.classList.add('locked');
+}
+function recycleTumor(uid){
+  var w = save.ward || [], idx = -1;
+  for (var i = 0; i < w.length; i++) if (w[i].uid === uid) { idx = i; break; }
+  if (idx < 0) return;
+  var rec = w[idx], rv = TUM_RE[rec.t] || 0;
+  w.splice(idx, 1);
+  save.coins += rv;
+  save.tumorRecycled = (save.tumorRecycled || 0) + 1;
+  save.tumorRecycleCoins = (save.tumorRecycleCoins || 0) + rv;
+  persist();
+  closeDetail();
+  renderAll();
+  toast('回收 ' + ((TUMK[rec.k] || {}).n || '肿瘤') + '（' + rec.t + ' 档），肋魂 +' + rv, 'gold');
 }
 
 /* =================== 渲染：顶栏 =================== */
@@ -1184,7 +1293,8 @@ function renderDraw(){
     '<span>十连 <b>' + (save.tens || 0) + '</b></span>' +
     '<span>UR <b>' + (save.urGot || 0) + '</b></span>' +
     '<span>SSR <b>' + (save.ssrGot || 0) + '</b></span>' +
-    '<span>肿瘤科收录 <b>' + (save.ward || []).length + '</b></span>';
+    '<span>肿瘤科收录 <b>' + (save.ward || []).length + '</b></span>' +
+    '<span>挂机累计 <b>' + (save.idleTotal || 0) + '</b></span>';
 
   var recent = [];
   for (var i = save.history.length - 1; i >= 0 && recent.length < 8; i--) {
@@ -1197,29 +1307,40 @@ function renderDraw(){
       return '<button class="ro" data-act="detail" data-id="' + esc(h.i) + '" title="' + esc(o.n) + '">' + ico(h.i, 24) + '</button>';
     }).join('');
   } else rr.innerHTML = '';
+  renderIdle();
 }
 
 /* =================== 渲染：图鉴 =================== */
 var app = {
   tab: 'draw', roll: null,
-  cg: '', ct: '', cmiss: false, cq: ''
+  cg: '', ct: '', cmiss: false, cq: '', tw: ''
 };
 
 /* =================== 渲染：肿瘤科 =================== */
 function renderTumors(){
   var grid = $('#tumorGrid'); if (!grid) return;
   var ward = save.ward || [];
-  var list = ward.map(function(rec, i){ return { rec: rec, i: i }; });
-  list.sort(function(a, b){ return (TIDX[b.rec.t] - TIDX[a.rec.t]) || (b.rec.s - a.rec.s) || (b.i - a.i); });
-  var html = list.map(function(it){
-    var rec = it.rec, kind = TUMK[rec.k] || { n: '肿瘤', x: 17, y: 16 };
+  var cnt = wardTierCounts();
+  var tiersEl = $('#tumorTiers');
+  if (tiersEl) {
+    tiersEl.innerHTML = '<button class="tchip' + (app.tw === '' ? ' on' : '') + '" style="--c:var(--blood)" data-act="wtier" data-t=""><i></i><b>全部</b><small>×' + ward.length + '</small></button>' +
+      D.tiers.map(function(t){
+        return '<button class="tchip' + (app.tw === t.id ? ' on' : '') + '" style="--c:' + t.color + '" data-act="wtier" data-t="' + t.id + '"><i></i><b>' + t.id + ' ' + t.name + '</b><small>×' + (cnt[t.id] || 0) + '</small></button>';
+      }).join('');
+  }
+  var list = ward.filter(function(rec){ return !app.tw || rec.t === app.tw; });
+  list.sort(function(a, b){ return (TIDX[b.t] - TIDX[a.t]) || (b.s - a.s) || ((b.uid || 0) - (a.uid || 0)); });
+  var html = list.map(function(rec){
+    var kind = TUMK[rec.k] || { n: '肿瘤', x: 17, y: 16 };
     return tumorCardHTML(rec, { tag: 'button', ico: 80,
-      attrs: ' data-act="tdetail" data-wi="' + it.i + '" title="' + esc((kind.n || '肿瘤') + ' · ' + rec.t + ' · 合计 ' + fmtStat(rec.s)) + '"' });
+      attrs: ' data-act="tdetail" data-uid="' + rec.uid + '" title="' + esc('点击查看标本 · ' + (kind.n || '肿瘤') + ' · ' + rec.t + ' · 合计 ' + fmtStat(rec.s)) + '"' });
   }).join('');
-  if (!html) html = '<div class="tumor-empty">还没有收录标本。每次抽卡每个卡位有 <b>' + (TUM_RATE * 100) + '%</b> 概率直接切出肿瘤科标本（顶替该格器官），三条有效词条数值合计达到 <b>SR 及以上（≥7）</b>才会收录到这里。</div>';
+  if (!html) html = ward.length
+    ? '<div class="tumor-empty">这一档还没有收录标本。抽卡切到 <b>' + app.tw + '</b> 档的肿瘤会自动进这里。</div>'
+    : '<div class="tumor-empty">还没有收录标本。每次抽卡每个卡位有 <b>' + (TUM_RATE * 100) + '%</b> 概率直接切出肿瘤科标本（顶替该格器官），<b>任意档位</b>（N / R / SR / SSR / UR）都会收进这里并分档统计。</div>';
   grid.innerHTML = html;
   var note = $('#tumorNote');
-  if (note) note.innerHTML = '已收录 <b>' + ward.length + '</b> 块 · 累计切出 <b>' + (save.tumorCount || 0) + '</b> 块';
+  if (note) note.innerHTML = '已收录 <b>' + ward.length + '</b> 块 · 累计切出 <b>' + (save.tumorCount || 0) + '</b> 块 · 点开标本可看分档收集度 / 回收';
 }
 
 function renderCodex(){
@@ -1301,7 +1422,7 @@ function renderStore(){
   var tDist = ECON.tumorTierDist || [39.1, 21.5, 19.2, 12.4, 7.9];
   var tRanges = ['≤3', '4–6', '7–9', '10–12', '≥13'];
   var tRows = D.tiers.map(function(t, i){
-    return '<tr style="--c:' + t.color + '"><td class="num">' + tRanges[i] + '</td><td><b>' + t.id + '</b> ' + t.name + '</td><td class="num">' + tDist[i] + '%</td><td class="num">' + (TUM_RATE * tDist[i]).toFixed(3) + '%</td></tr>';
+    return '<tr style="--c:' + t.color + '"><td class="num">' + tRanges[i] + '</td><td><b>' + t.id + '</b> ' + t.name + '</td><td class="num">' + tDist[i] + '%</td><td class="num">' + (TUM_RATE * tDist[i]).toFixed(3) + '%</td><td class="num">' + (TUM_RE[t.id] || 0) + '</td></tr>';
   }).join('');
 
   h += '<div class="panel">' +
@@ -1316,17 +1437,19 @@ function renderStore(){
       '<li>新手十连：首次十连必出 1 件 SSR（史诗）及以上。</li>' +
       '<li>UR 保底：连续 ' + ECON.pityUR + ' 抽内必出 1 件 UR（神话），抽到即清零、可跨十连累计。</li>' +
       '<li>单抽 ' + ECON.cost.single + ' 肋魂、十连 ' + ECON.cost.ten + ' 肋魂；每日可领 ' + ECON.daily + ' 肋魂补给；重复器官可回收。</li>' +
+      '<li>挂机解析：每 ' + Math.round(IDLE_STEP / 1000) + ' 秒自动 +1 肋魂（' + IDLE_PER_MIN + ' 肋魂/分），离线也在攒，最多囤 ' + IDLE_CAP + ' 肋魂（' + IDLE_CAP_H + ' 小时）；回抽卡台点「领取挂机收益」入账。</li>' +
       '<li>累计每 ' + ECON.pickEvery + ' 抽获得 1 次「主刀特供」自选，直接点名一件未收集的器官。</li>' +
       '<li>同品质内各器官等概率；全部 ' + TOTAL + ' 件器官、属性与词条取自《RibCage Organ Book》。</li>' +
     '</ul>' +
     '<h4 class="sub-h">肿瘤科 · 词条合计分布 <small>每个卡位有 <b>' + (TUM_RATE * 100) + '%</b> 概率由器官变成肿瘤科标本（顶替该卡位，逐卡位独立判定）</small></h4>' +
-    '<table class="rate-table"><thead><tr><th>合计</th><th>品质</th><th>占肿瘤比</th><th>单抽出现率</th></tr></thead><tbody>' + tRows + '</tbody></table>' +
+    '<table class="rate-table"><thead><tr><th>合计</th><th>品质</th><th>占肿瘤比</th><th>单抽出现率</th><th>回收价</th></tr></thead><tbody>' + tRows + '</tbody></table>' +
     '<ul class="rules-list">' +
-      '<li>每次抽卡，每个卡位独立判定：<b>' + (TUM_RATE * 100) + '%</b> 概率切出肿瘤科标本并顶替该格器官（十连 10 个卡位各判一次）；肿瘤标本不进普通器官图鉴、不参与回收与自选，也不计入十连保底与 UR 保底。</li>' +
+      '<li>每次抽卡，每个卡位独立判定：<b>' + (TUM_RATE * 100) + '%</b> 概率切出肿瘤科标本并顶替该格器官（十连 10 个卡位各判一次）；肿瘤标本单独收进「肿瘤科 · 变异标本」图鉴（不占 350 器官图鉴），不参与主刀特供自选，也不计入十连保底与 UR 保底。</li>' +
       '<li>瘤体沿用原版 4 种贴图：' + TUMOR_KINDS.map(function(k){ return k.n + ' ' + Math.round(k.w * 100) + '%'; }).join(' · ') + '；同一贴图每次生成的词条与数值都不同，可无限收录。</li>' +
       '<li>每块标本 3 条词条，从 ' + TUM_AFFIX.length + ' 种器官属性（呼吸效率、神经效率、血液过滤效率……）里随机抽取，每条数值 −3 ~ +8 完全随机、可正可负；<b>有效词条数值合计</b>决定品质：≤3 N，4–6 R，7–9 SR，10–12 SSR，≥13 UR。</li>' +
       '<li>未成型肿瘤最多 2 条有效词条，第三词条恒为「未知」（无效词条，不计入合计）；玫瑰肿瘤第三词条恒为「玫瑰化」；肿瘤与寄生肿瘤恒带 3 条词条。</li>' +
-      '<li>肿瘤科图鉴只收录 <b>SR 及以上</b>的标本（合计 ≥7）；SR 以下的标本只记入下方「肿瘤记录」，不进图鉴。</li>' +
+      '<li>肿瘤科图鉴收录<b>全部档位</b>（N / R / SR / SSR / UR），按档位显示收集度；点开任意标本可看词条、分档收集度，也可以回收。</li>' +
+      '<li>肿瘤标本回收价为同档器官的 <b>2 倍</b>：' + D.tiers.map(function(t){ return t.id + ' ' + (TUM_RE[t.id] || 0); }).join(' · ') + ' 肋魂；回收后该标本从肿瘤科图鉴移除。</li>' +
     '</ul></div>';
 
   var tlog = save.tumorLog || [];
@@ -1349,7 +1472,7 @@ function renderStore(){
     }).join('') + '</div>' : '<p>还没有记录。去抽卡台开一次胸吧。</p>') +
     tlogHtml +
     '<div class="row" style="margin-top:14px;padding-top:12px;border-top:2px dashed var(--ink-4)">' +
-      '<span class="muted" style="flex:1">累计抽卡 ' + save.pulls + ' · 十连 ' + (save.tens || 0) + ' 次 · 图鉴里程碑 ' + msGot + '/' + ECON.milestones.length + ' · 已回收 ' + (save.recycleCount || 0) + ' 件 · 肿瘤科收录 ' + (save.ward || []).length + ' / 切出 ' + (save.tumorCount || 0) + ' 块</span>' +
+      '<span class="muted" style="flex:1">累计抽卡 ' + save.pulls + ' · 十连 ' + (save.tens || 0) + ' 次 · 图鉴里程碑 ' + msGot + '/' + ECON.milestones.length + ' · 已回收 ' + (save.recycleCount || 0) + ' 件 · 肿瘤科收录 ' + (save.ward || []).length + ' / 切出 ' + (save.tumorCount || 0) + ' 块 · 已回收肿瘤 ' + (save.tumorRecycled || 0) + ' 块 · 挂机累计 ' + (save.idleTotal || 0) + ' 肋魂</span>' +
       '<button class="btn small danger" data-act="reset">清空存档</button>' +
     '</div></div>';
 
@@ -1387,7 +1510,10 @@ document.addEventListener('click', function(ev){
   else if (act === 'choosePick') { choosePick(t.getAttribute('data-id')); }
   else if (act === 'closePick') { closePick(); }
   else if (act === 'detail') { openDetail(t.getAttribute('data-id')); }
-  else if (act === 'tdetail') { openTumorDetail(+t.getAttribute('data-wi')); }
+  else if (act === 'tdetail') { openTumorDetail(+t.getAttribute('data-uid')); }
+  else if (act === 'trecycle') { recycleTumor(+t.getAttribute('data-uid')); }
+  else if (act === 'wtier') { var wv = t.getAttribute('data-t') || ''; app.tw = (wv === '' ? '' : (app.tw === wv ? '' : wv)); renderTumors(); }
+  else if (act === 'idleClaim') { claimIdle(); }
   else if (act === 'closeDetail') { closeDetail(); }
   else if (act === 'ftier') { var tv = t.getAttribute('data-t'); app.ct = (app.ct === tv ? '' : tv); renderCodex(); }
   else if (act === 'fgroup') { var gv = t.getAttribute('data-g'); app.cg = (app.cg === gv ? '' : gv); renderCodex(); }
@@ -1409,7 +1535,7 @@ document.addEventListener('click', function(ev){
 }, true);
 
 $('#rollOverlay').addEventListener('click', function(ev){
-  if (ev.target.closest('[data-act="rollBtn"]')) return;
+  if (ev.target.closest('[data-act="rollBtn"], [data-act="detail"], [data-act="tdetail"]')) return;
   closeRoll();
 });
 $('#detailModal').addEventListener('click', function(ev){ if (ev.target === this) closeDetail(); });
@@ -1423,6 +1549,19 @@ document.addEventListener('keydown', function(ev){
 $('#onlyMissing').addEventListener('change', function(){ app.cmiss = this.checked; renderCodex(); });
 $('#codexSearch').addEventListener('input', function(){ app.cq = this.value; renderCodex(); });
 
+/* 挂机每秒结算：抽卡台可见时刷新；每 5 秒落盘一次；页面隐藏/离开时也落盘 */
+var idleTick = 0;
+setInterval(function(){
+  idleSettle();
+  if (app.tab === 'draw') renderIdle();
+  idleTick = (idleTick + 1) % 5;
+  if (idleTick === 0) persistQuiet();
+}, 1000);
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) { idleSettle(); persistQuiet(); }
+  else { idleSettle(); if (app.tab === 'draw') renderIdle(); }
+});
+window.addEventListener('pagehide', function(){ idleSettle(); persistQuiet(); });
 /* init */
 goTab('draw');
 })();
