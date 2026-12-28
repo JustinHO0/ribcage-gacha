@@ -2,6 +2,8 @@
 
 基于《RibCage Organ Book》的器官抽卡收集小游戏。单文件 HTML，双击即可在浏览器里玩，无需构建。
 
+**在线试玩（GitHub Pages）：https://justinho0.github.io/ribcage-gacha/**
+
 ## 玩法
 
 - **肋魂**是唯一货币：单抽 10、十连 90；每日可领 100 补给；重复器官可回收。
